@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8102e"/><stop offset="1" stop-color="#5e0613"/></linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#d49a1f"/></linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="96" fill="url(#m)"/>
+  <circle cx="100" cy="100" r="93" fill="none" stroke="url(#g)" stroke-width="6"/>
+  <circle cx="100" cy="100" r="83" fill="none" stroke="#ffe29a" stroke-opacity=".45" stroke-width="1.5"/>
+  <rect x="44" y="68" width="112" height="80" rx="9" fill="#fff4dc" stroke="url(#g)" stroke-width="3"/>
+  <path d="M46 150 L92 108 M154 150 L108 108" stroke="#d9b45a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M47 74 L100 120 L153 74 Z" fill="#f4dfae" stroke="url(#g)" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="100" cy="118" r="19" fill="#c8102e" stroke="url(#g)" stroke-width="3"/>
+  <path d="M100 129 C89 122 85 117 85 112 A7 7 0 0 1 100 109 A7 7 0 0 1 115 112 C115 117 111 122 100 129 Z" fill="#ffe29a"/>
+  <g fill="#ffe29a"><path d="M66 46 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/><path d="M138 40 l2.5 6.5 6.5 2.5 -6.5 2.5 -2.5 6.5 -2.5 -6.5 -6.5 -2.5 6.5 -2.5z"/><path d="M158 62 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/></g>
+</svg>
