@@ -10,7 +10,7 @@ React + Vite + Supabase, deployed on Netlify. Same setup as the Cafe POS.
 - Download the card as an image.
 
 ## Setup
-1. Create a **new** Supabase project (don't reuse the Cafe POS one). SQL Editor -> run `supabase/schema.sql`.
+1. Create a **new** Supabase project. SQL Editor -> run `supabase/schema.sql`.
 2. Authentication -> turn off "Confirm email" while testing. Leave sign-ups ON (customers create their own accounts).
 3. Copy `.env.example` to `.env`, add the project URL and anon key (Project Settings -> API).
 4. `npm install` then `npm run dev`.
