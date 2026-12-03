@@ -21,7 +21,7 @@ export default function Public({ slug }) {
   return (
     <div className="pub">
       <Watermark />
-      <CardCanvas design={inv.design} className="card-canvas" />
+      <CardCanvas design={inv.design} className="card-canvas" live />
       <div className="card pubinfo">
         {(t.date || t.time) && <p><b>{fmtDate(t.date)}</b>{t.time ? ` · ${fmtTime(t.time)}` : ''}</p>}
         {t.venue && <p>{t.venue}{t.addr ? `, ${t.addr}` : ''}</p>}

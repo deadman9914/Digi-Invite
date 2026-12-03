@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import CardCanvas from '../CardCanvas'
-import { TPL, FONTS, ORN, LAYOUTS, BGS, FRAMES, styleOf } from '../templates'
+import { TPL, FONTS, ORN, LAYOUTS, BGS, FRAMES, ANIM, styleOf } from '../templates'
 import { linkFor, waLink, saveBlob } from '../util'
+import { posterBlob, exportGif, exportVideo } from '../exporters'
 
 const FIELDS = [['tag', 'Small line above'], ['head', 'Heading'], ['names', 'Name(s)'], ['msg', 'Message', 'area'], ['date', 'Date', 'date'], ['time', 'Time', 'time'],
   ['venue', 'Venue'], ['addr', 'Address'], ['host', 'Hosted by'], ['rsvp', 'RSVP contact'], ['dress', 'Dress code']]
 const COLORS = [['bg1', 'Background 1'], ['bg2', 'Background 2'], ['ink', 'Main text'], ['acc', 'Accent'], ['soft', 'Soft text']]
 const EXTRA_FL = [['fl', 'Flowers / second accent'], ['lf', 'Leaves']], EXTRA_PANEL = [['card', 'Panel'], ['dark', 'Panel text'], ['acc2', 'Panel accent']]
-const SELECTS = [['lay', 'Layout', LAYOUTS], ['bgk', 'Background', BGS], ['orn', 'Decoration', ORN], ['frame', 'Border', FRAMES], ['nm', 'Names style', ['script', 'caps']], ['hf', 'Heading font', FONTS.hf], ['nf', 'Script font', FONTS.nf], ['bf', 'Body font', FONTS.bf]]
-const DEFAULTS = { lay: 'center', bgk: 'grad', nm: 'script', frame: 'single' }
+const SELECTS = [['lay', 'Layout', LAYOUTS], ['bgk', 'Background', BGS], ['orn', 'Decoration', ORN], ['frame', 'Border', FRAMES], ['nm', 'Names style', ['script', 'caps']], ['an', 'Animation', ANIM], ['hf', 'Heading font', FONTS.hf], ['nf', 'Script font', FONTS.nf], ['bf', 'Body font', FONTS.bf]]
+const DEFAULTS = { lay: 'center', bgk: 'grad', nm: 'script', frame: 'single', an: 'none' }
 
 export default function Editor({ id }) {
   const [inv, setInv] = useState(null), [design, setDesign] = useState(null), [title, setTitle] = useState(''), [published, setPublished] = useState(false)
@@ -53,14 +54,14 @@ export default function Editor({ id }) {
             </button>))}</div>
           <div className="colors">{[...COLORS, ...(['bloom', 'leaves', 'balloons', 'bunting'].includes(design.s.orn) || design.s.bgk === 'wash' ? EXTRA_FL : []), ...(['arch', 'split'].includes(design.s.lay) ? EXTRA_PANEL : [])].map(([k, l]) => (
             <label key={k}>{l}<input type="color" value={design.s[k] || ({ fl: design.s.acc, lf: '#6f9a7e', card: '#fffaf0', dark: '#3b2a2a', acc2: design.s.bg1 })[k] || '#000000'} onChange={(e) => setS(k, e.target.value)} /></label>))}</div>
-          {SELECTS.map(([k, l, opts]) => <label key={k}>{l}<select value={design.s[k] ?? DEFAULTS[k] ?? opts[0]} onChange={(e) => setS(k, e.target.value)}>{opts.map((o) => <option key={o}>{o}</option>)}</select></label>)}
+          {SELECTS.map(([k, l, opts]) => <label key={k}>{l}<select value={design.s[k] || DEFAULTS[k] || opts[0]} onChange={(e) => setS(k, k === 'an' && e.target.value === 'none' ? '' : e.target.value)}>{opts.map((o) => <option key={o}>{o}</option>)}</select></label>)}
           <button onClick={() => useTpl(design.tpl)}>Reset to template colours and fonts</button>
         </>)}
 
         {tab === 'guests' && <Guests inv={inv} design={design} published={published} />}
         {tab === 'share' && <Share inv={inv} design={design} title={title} published={published} setPublished={togglePublish} />}
       </section>
-      <aside className="preview"><CardCanvas design={design} id="card" className="card-canvas" /></aside>
+      <aside className="preview"><CardCanvas design={design} id="card" className="card-canvas" live /></aside>
     </div>
   )
 }
@@ -96,16 +97,32 @@ function Guests({ inv, design, published }) {
 }
 
 function Share({ inv, design, title, published, setPublished }) {
-  const link = linkFor(inv.slug)
-  const png = () => document.getElementById('card').toBlob((b) => saveBlob(`${title || 'invitation'}.png`, b))
+  const link = linkFor(inv.slug), [busy, setBusy] = useState(''), [pct, setPct] = useState(0), [err, setErr] = useState('')
+  const name = title || 'invitation'
+  const run = async (kind) => {
+    setBusy(kind); setPct(0); setErr('')
+    try {
+      if (kind === 'png') saveBlob(`${name}.png`, await posterBlob(design))
+      if (kind === 'gif') saveBlob(`${name}.gif`, await exportGif(design, setPct))
+      if (kind === 'video') { const { blob, ext } = await exportVideo(design, setPct); saveBlob(`${name}.${ext}`, blob) }
+    } catch (e) { setErr(e.message) }
+    setBusy('')
+  }
   return (<>
     <label className="sw"><input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} /> Published (anyone with the link can view and RSVP)</label>
     <label>Public link<input readOnly value={link} onFocus={(e) => e.target.select()} /></label>
     <div className="row">
       <button onClick={() => navigator.clipboard?.writeText(link)}>Copy link</button>
       <a className="btn primary" target="_blank" rel="noopener" href={waLink('', message(inv, design, '', link))}>Share on WhatsApp</a>
-      <button onClick={png}>Download image</button>
     </div>
-    <p className="muted">Tip: add guests in the Guests tab to send each person their own link, so you can see who has replied.</p>
+    <h4>Download</h4>
+    <div className="row">
+      <button disabled={!!busy} onClick={() => run('png')}>Picture (PNG)</button>
+      {design.s.an && <button disabled={!!busy} onClick={() => run('gif')}>{busy === 'gif' ? `Making GIF ${Math.round(pct * 100)}%` : 'Animated GIF'}</button>}
+      {design.s.an && <button disabled={!!busy} onClick={() => run('video')}>{busy === 'video' ? `Recording ${Math.round(pct * 100)}%` : 'Video'}</button>}
+    </div>
+    {design.s.an && <p className="muted"><small>The GIF plays everywhere, including WhatsApp. The video is recorded live, so keep this tab open for about 6 seconds. It works best in Chrome.</small></p>}
+    {err && <p className="err">{err}</p>}
+    <p className="muted">Tip: add guests in the Guests tab to send each person their own link, so you can see who has replied. The link shows the animated card.</p>
   </>)
 }

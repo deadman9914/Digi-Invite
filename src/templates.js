@@ -111,6 +111,34 @@ export const TPL = {
   ],
 }
 
+// ---- animated templates: they move (confetti, petals, bubbles, fireworks...). `an` can combine effects with "+".
+const ANIMATED = {
+  wedding: [
+    T('Falling Petals', 'Animated', ['#fff6f2', '#f6d6d6', '#5a2a2f', '#b76e79', '#8a5a5f'], { bgk: 'wash', orn: 'bloom', frame: 'none', hf: 'Cormorant Garamond', nf: 'Allura', fl: '#e8a0b4', lf: '#7f9f86', an: 'petals' }),
+    T('Golden Shimmer', 'Animated', ['#5a0f1f', '#8e1b34', '#fff4dc', '#f2c14e', '#f0c9b8'], { frame: 'double', an: 'spin+shimmer' }),
+  ],
+  engagement: [T('Sparkling Rings', 'Animated', ['#14213d', '#27396b', '#fdf6e3', '#f2c14e', '#b8c4e8'], { frame: 'double', nf: 'Parisienne', an: 'twinkle+shimmer' })],
+  reception: [T('Champagne Bubbles', 'Animated', ['#0f2a3d', '#17506a', '#fdf6e3', '#e6c067', '#a9c6d3'], { orn: 'deco', frame: 'double', an: 'bubbles' })],
+  sangeet: [T('Dance Floor', 'Animated', ['#1a0536', '#4a1d96', '#ffffff', '#ff4fd8', '#d9b8ff'], { frame: 'single', hf: 'Bebas Neue', nm: 'caps', bf: 'Montserrat', fl: '#39e6c4', an: 'spot+notes' })],
+  haldi: [T('Marigold Rain', 'Animated', ['#ffd84d', '#ffb300', '#4d2f00', '#b45309', '#7a4a00'], { orn: 'flowers', frame: 'double', fl: '#f59e0b', an: 'petals' })],
+  mehendi: [T('Henna Fireflies', 'Animated', ['#1f4d2e', '#3a7a3f', '#f4f0d8', '#d9b44a', '#b9d6a8'], { orn: 'paisley', frame: 'double', hf: 'Cinzel', nf: 'Parisienne', an: 'fireflies' })],
+  cocktail: [T('Sparkling Night', 'Animated', ['#0b0b10', '#1d1d2b', '#f5f0e6', '#d4af37', '#b7b0a2'], { orn: 'deco', frame: 'double', hf: 'Cinzel', an: 'bubbles+twinkle' })],
+  birthday: [T('Confetti Pop', 'Animated', ['#14121f', '#2b2540', '#fff7e0', '#f5c542', '#c9c2e0'], { frame: 'none', hf: 'Abril Fatface', nf: 'Dancing Script', an: 'confetti' })],
+  kids: [T('Rising Balloons', 'Animated', ['#6ec6ff', '#3d7bff', '#ffffff', '#fff27a', '#e3f4ff'], { frame: 'none', hf: 'Fredoka', nf: 'Pacifico', fl: '#ff7eb6', an: 'balloonsrise' })],
+  baby: [T('Twinkle Little Star', 'Animated', ['#1b2a5a', '#35508f', '#fff7e0', '#ffe08a', '#c8d6f5'], { hf: 'Cormorant Garamond', nf: 'Sacramento', an: 'twinkle' })],
+  anniversary: [T('Floating Hearts', 'Animated', ['#5a0f2a', '#8e1b4a', '#ffeef2', '#ffb3c6', '#f2c1cf'], { orn: 'bloom', nf: 'Allura', fl: '#ff8fab', lf: '#7fa58a', an: 'hearts' })],
+  housewarming: [T('Warm Glow', 'Animated', ['#7a1f10', '#b8401f', '#fff1d6', '#ffc233', '#ffd9a8'], { orn: 'flowers', frame: 'double', hf: 'Cinzel', nf: 'Parisienne', an: 'fireflies' })],
+  festival: [
+    T('Diwali Fireworks', 'Animated', ['#1a0830', '#3d1255', '#fff0cf', '#ffc233', '#e8b8f0'], { orn: 'mandala', frame: 'double', hf: 'Cinzel', nf: 'Parisienne', fl: '#ff7ab8', an: 'fireworks+twinkle' }),
+    T('Eid Night', 'Animated', ['#0b3d3a', '#116a62', '#fdf6e3', '#f2c14e', '#a8dcd2'], { orn: 'moon', frame: 'double', hf: 'Cinzel', an: 'twinkle' }),
+    T('Holi Burst', 'Animated', ['#ffffff', '#fdf2fb', '#2b1a4a', '#e0309a', '#6a4a8a'], { bgk: 'wash', frame: 'none', hf: 'Fredoka', nf: 'Pacifico', fl: '#ffb300', lf: '#2ec4b6', an: 'holi' }),
+  ],
+  gathering: [T('Garden Fireflies', 'Animated', ['#2f5d50', '#1c3a33', '#fbf5e8', '#e9c46a', '#b9d3c8'], { orn: 'leaves', frame: 'none', lf: '#7fb08e', an: 'fireflies' })],
+  graduation: [T('Confetti Cannon', 'Animated', ['#10204a', '#1d3a7a', '#ffffff', '#f2c14e', '#b8c8f0'], { orn: 'stars', frame: 'double', hf: 'Cinzel', an: 'confetti' })],
+}
+Object.entries(ANIMATED).forEach(([k, v]) => TPL[k].push(...v))
+export const ANIM = ['none', 'confetti', 'petals', 'bubbles', 'hearts', 'twinkle', 'fireflies', 'fireworks', 'balloonsrise', 'notes', 'spot', 'shimmer', 'spin', 'holi']
+
 export const FONTS = { hf: ['Playfair Display', 'Cinzel', 'Cormorant Garamond', 'DM Serif Display', 'Abril Fatface', 'Bebas Neue', 'Fredoka', 'Josefin Sans'], nf: ['Great Vibes', 'Allura', 'Dancing Script', 'Sacramento', 'Parisienne', 'Pacifico'], bf: ['Poppins', 'Lato', 'Montserrat', 'Josefin Sans'] }
 export const ORN = ['mandala', 'paisley', 'bloom', 'leaves', 'flowers', 'notes', 'deco', 'confetti', 'balloons', 'bunting', 'stars', 'moon', 'dots', 'none']
 export const LAYOUTS = ['center', 'left', 'arch', 'split']
