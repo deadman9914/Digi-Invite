@@ -28,3 +28,16 @@ Photo backgrounds, WhatsApp link previews with the card picture, reminders, paym
 Pick **✨ Animated** in the template picker (18 templates: falling petals, golden shimmer, champagne bubbles, dance-floor lights, confetti, rising balloons, fireworks, twinkling stars, fireflies, holi colours...). The card moves in the editor and on the guest page, and respects a phone's "reduce motion" setting.
 In the Share tab, animated cards can be downloaded as a **GIF** (plays everywhere) or a **video** (recorded live in the browser, MP4 where supported). Any template can also be given a motion from Design -> Animation.
 Run `npm install` once more (adds the GIF library).
+
+## New in this version
+- **Photos on the card:** Editor -> Photo. Upload a picture and choose circle, arch, polaroid, rounded square or full background. Zoom and move it. Stored in Supabase Storage (bucket `invite-media`).
+- **Envelope intro, countdown and music:** Editor -> Extras. Guests tap a sealed envelope, music starts (built-in tunes, or your own MP3 under 8 MB), and a countdown shows under the card.
+- **Several functions:** Editor -> Functions. Add Haldi, Sangeet, Reception... Guests see the schedule (Maps + calendar for each) and say which functions they will attend. The Guests tab shows attendance per function.
+- **Hindi and Telugu:** Editor -> Details -> Language. Type Hindi or Telugu in any box and the card switches to fonts that can draw it. Dates and the words RSVP / Dress code / Hosted by follow the language, and the guest page is translated too.
+- **Link preview with the card picture:** a Netlify function (`netlify/functions/og.js`) adds the preview image when an invitation link is shared. The picture is made automatically while the invitation is published.
+- **Landing page:** the home page visitors see before signing in.
+
+## Upgrade steps
+1. Supabase -> SQL Editor: run `supabase/migration_2.sql` (once).
+2. `npm install` (no new packages) and `npm run dev`.
+3. Netlify: make sure your two `VITE_SUPABASE_...` variables are available to **Functions** too (Site configuration -> Environment variables -> scopes: All). Redeploy.

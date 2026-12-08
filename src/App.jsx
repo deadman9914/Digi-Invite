@@ -4,9 +4,10 @@ import Home, { Picker } from './pages/Home'
 import Editor from './pages/Editor'
 import Public from './pages/Public'
 import Watermark from './Watermark'
+import Landing from './Landing'
 
-function Login() {
-  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [err, setErr] = useState(''), [signup, setSignup] = useState(false)
+function Login({ signup: startSignup = false }) {
+  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [err, setErr] = useState(''), [signup, setSignup] = useState(startSignup)
   async function submit(e) {
     e.preventDefault(); setErr('')
     const { error } = await (signup ? supabase.auth.signUp : supabase.auth.signInWithPassword).call(supabase.auth, { email, password })
@@ -24,6 +25,7 @@ function Login() {
         {err && <p className="err">{err}</p>}
         <button className="primary">{signup ? 'Create account' : 'Sign in'}</button>
         <a href="#" onClick={(e) => { e.preventDefault(); setSignup(!signup) }}>{signup ? 'Have an account? Sign in' : 'New here? Create a free account'}</a>
+        <a href="#/">← Back to the home page</a>
       </form>
     </div>
   )
@@ -38,7 +40,7 @@ function Studio() {
     return () => { sub.subscription.unsubscribe(); window.removeEventListener('hashchange', h) }
   }, [])
   if (session === undefined) return <p style={{ padding: 20 }}>Loading…</p>
-  if (!session) return <Login />
+  if (!session) return hash === '#/login' || hash === '#/signup' ? <Login key={hash} signup={hash === '#/signup'} /> : <Landing />
   const m = hash.match(/^#\/edit\/(.+)$/)
   return (
     <div className="shell">

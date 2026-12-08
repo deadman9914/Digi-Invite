@@ -1,4 +1,4 @@
-import { drawFrame, makeBase, prepare, render, DURATION } from './render'
+import { drawFrame, makeBase, prepare, render, fam, DURATION } from './render'
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
 
 export async function posterBlob(design) { const cv = mk(1080, 1350); await render(cv, design); return new Promise((r) => cv.toBlob(r, 'image/png')) }
@@ -43,4 +43,29 @@ export async function exportVideo(design, onProgress) {
   rec.stop(); await stopped
   const type = mime || 'video/webm'
   return { blob: new Blob(chunks, { type }), ext: type.includes('mp4') ? 'mp4' : 'webm' }
+}
+
+// 1200x630 picture used when the link is shared (WhatsApp, Facebook...): the card on the left, the key words on the right.
+export async function ogBlob(design) {
+  await prepare(design)
+  const s = design.s, t = design.t
+  const full = mk(1080, 1350); drawFrame(full.getContext('2d'), design, null)
+  const cv = mk(1200, 630), c = cv.getContext('2d')
+  const g = c.createLinearGradient(0, 0, 1200, 630); g.addColorStop(0, s.bg1); g.addColorStop(1, s.bg2); c.fillStyle = g; c.fillRect(0, 0, 1200, 630)
+  const h = 570, w = Math.round((h * 1080) / 1350)
+  c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 40; c.shadowOffsetY = 12; c.drawImage(full, 80, 30, w, h); c.restore()
+  const x = 80 + w + 70, mw = 1200 - x - 60; let y = 200
+  const line = (str, spec, col, lh, max = 3) => {
+    if (!str) return
+    c.font = spec.replace(/@(hf|nf|bf)/g, (_, r) => fam(str, r, s)); c.fillStyle = col; c.textAlign = 'left'
+    let l = '', out = []
+    str.split(' ').forEach((wd) => { const tl = l ? l + ' ' + wd : wd; if (c.measureText(tl).width > mw && l) { out.push(l); l = wd } else l = tl }); out.push(l)
+    out.slice(0, max).forEach((ln) => { c.fillText(ln, x, y); y += lh })
+  }
+  line(t.tag, `600 24px @bf`, s.acc, 34, 2); y += 14
+  line(t.head, `600 54px @hf`, s.ink, 64, 2); y += 4
+  line(t.names, `84px @nf`, s.acc, 96, 2); y += 10
+  const when = [t.date && new Date(t.date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }), t.venue].filter(Boolean).join(' · ')
+  line(when, `600 28px @bf`, s.ink, 40, 3)
+  return new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.88))
 }

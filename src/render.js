@@ -1,12 +1,40 @@
-import { fmtDate, fmtTime } from './util'
+import { fmtDate, fmtTime, locale } from './util'
 const W = 1080, H = 1350
 let seed = 1
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})` }
 const rgba = (h, a) => `rgba(${rgb(h).join(',')},${a})`
-const FW = { 'Playfair Display': 700, Cinzel: 600, 'Cormorant Garamond': 600, 'DM Serif Display': 400, 'Abril Fatface': 400, 'Bebas Neue': 400, Fredoka: 600, 'Josefin Sans': 600 }
+const FW = { 'Playfair Display': 700, Cinzel: 600, 'Cormorant Garamond': 600, 'DM Serif Display': 400, 'Abril Fatface': 400, 'Bebas Neue': 400, Fredoka: 600, 'Josefin Sans': 600, 'Noto Serif Telugu': 600, 'Noto Serif Devanagari': 600 }
 const hw = (f) => FW[f] || 700
+// Hindi (Devanagari) and Telugu text automatically switch to fonts that can draw them
+export const scriptOf = (str) => (/[\u0C00-\u0C7F]/.test(str || '') ? 'te' : /[\u0900-\u097F]/.test(str || '') ? 'hi' : null)
+const SCR = { te: { hf: 'Noto Serif Telugu', nf: 'Lakki Reddy', bf: 'Noto Sans Telugu' }, hi: { hf: 'Noto Serif Devanagari', nf: 'Kalam', bf: 'Noto Sans Devanagari' } }
+export const fam = (str, role, s) => { const f = SCR[scriptOf(str)]?.[role]; return f ? `"${f}","${s[role]}"` : `"${s[role]}"` }
+const LBL = { en: ['RSVP: ', 'Dress code: ', 'Hosted by '], hi: ['कृपया उत्तर दें: ', 'पहनावा: ', 'आयोजक: '], te: ['దయచేసి తెలియజేయండి: ', 'వస్త్రధారణ: ', 'ఆహ్వానకర్తలు: '] }
+
+// ---- photos ----
+export const READY = {}
+export const loadImg = (url) => (!url ? Promise.resolve(null) : READY[url] ? Promise.resolve(READY[url]) : new Promise((res) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { READY[url] = i; res(i) }; i.onerror = () => res(null); i.src = url }))
+const PH = { circle: [330, 330], arch: [300, 390], frame: [340, 410], round: [440, 310] }
+const photoBox = (d, s) => { const p = d.p; if (!p || !p.url || p.shape === 'bg' || !READY[p.url]) return null; const [w, h] = PH[p.shape] || PH.circle; return { x: (W - w) / 2, y: s.lay === 'arch' ? 215 : 120, w, h, shape: p.shape || 'circle', p } }
+const hasBg = (d) => !!(d.p && d.p.shape === 'bg' && d.p.url && READY[d.p.url])
+const cover = (c, img, x, y, w, h, p) => { const k = Math.max(w / img.width, h / img.height) * (p.zoom || 1), iw = img.width * k, ih = img.height * k; c.drawImage(img, x - (iw - w) * (.5 + (p.ox || 0) / 100), y - (ih - h) * (.5 + (p.oy || 0) / 100), iw, ih) }
+const shapePath = (c, b) => { const { x, y, w, h } = b; c.beginPath()
+  if (b.shape === 'arch') { c.moveTo(x, y + h); c.lineTo(x, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y + h); c.closePath() }
+  else if (b.shape === 'round') { const r = 44; c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath() }
+  else c.arc(x + w / 2, y + h / 2, w / 2, 0, 7) }
+function drawPhoto(c, s, b) {
+  const img = READY[b.p.url]; c.save()
+  if (b.shape === 'frame') { // polaroid
+    c.translate(b.x + b.w / 2, b.y + b.h / 2); c.rotate(-.04); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 30; c.shadowOffsetY = 10; c.fillStyle = '#ffffff'; c.fillRect(-b.w / 2, -b.h / 2, b.w, b.h)
+    c.shadowColor = 'transparent'; c.beginPath(); c.rect(-b.w / 2 + 18, -b.h / 2 + 18, b.w - 36, b.h - 76); c.clip(); cover(c, img, -b.w / 2 + 18, -b.h / 2 + 18, b.w - 36, b.h - 76, b.p)
+  } else {
+    shapePath(c, b); c.clip(); cover(c, img, b.x, b.y, b.w, b.h, b.p); c.restore(); c.save(); shapePath(c, b); c.strokeStyle = s.acc; c.lineWidth = 7; c.stroke()
+  }
+  c.restore()
+}
+
 const DEF = { lay: 'center', bgk: 'grad', nm: 'script', ty: 172, frame: 'single', card: '#fffaf0', dark: '#3b2a2a', lf: '#6f9a7e', orn: 'none' }
 const wrap = (c, s, w) => { const o = []; (s || '').split('\n').forEach((p) => { let l = ''; p.split(' ').forEach((x) => { const t = l ? l + ' ' + x : x; if (c.measureText(t).width > w && l) { o.push(l); l = x } else l = t }); o.push(l) }); return o }
 
@@ -89,16 +117,18 @@ export const AN = {
 // ================= drawing =================
 const BAND = 650
 const style = (ds) => { const s = { ...DEF, ...ds }; s.fl = s.fl || s.acc; s.acc2 = s.acc2 || s.bg1; return s }
-const LV = (s) => {
+const LV = (s, bgp) => {
   const o = { ax: W / 2, al: 'center', mw: 820, ink: s.ink, acc: s.acc, soft: s.soft, sa: 1, y: s.ty, ns: 1, by: H - 150 }
   if (s.lay === 'arch') Object.assign(o, { ink: s.dark, acc: s.acc2, soft: s.dark, sa: .7, mw: 560, y: 350, ns: .78, by: H - 240 })
   if (s.lay === 'left') Object.assign(o, { ax: 130, al: 'left', mw: 660, y: Math.max(s.ty, 190), ns: .8 })
+  if (bgp && (s.lay === 'center' || s.lay === 'left')) Object.assign(o, { ink: '#ffffff', acc: mix(s.acc, '#ffffff', .3), soft: '#f2f2f2' })
   return o
 }
 
-// everything that does not move: background, decoration, panels, border
-function drawBase(c, s) {
-  const lay = s.lay, bg = BG[s.bgk] || BG.grad, orn = D[s.orn] || D.none
+// everything that does not move: background, decoration, panels, photo, border
+function drawBase(c, s, d) {
+  const lay = s.lay, bgp = hasBg(d), orn = D[s.orn] || D.none
+  const bg = bgp ? (cc) => { cover(cc, READY[d.p.url], 0, 0, W, H, d.p); cc.fillStyle = `rgba(0,0,0,${d.p.ov ?? .45})`; cc.fillRect(0, 0, W, H) } : (BG[s.bgk] || BG.grad)
   if (lay === 'split') { c.fillStyle = s.card; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(0, 0, W, BAND); c.clip(); bg(c, s); orn(c, s); c.restore(); c.fillStyle = s.acc; c.fillRect(0, BAND, W, 8) }
   else { bg(c, s); orn(c, s) }
   c.globalAlpha = 1
@@ -114,67 +144,77 @@ function drawBase(c, s) {
     c.strokeStyle = s.acc; c.lineWidth = s.frame === 'double' ? 6 : 4; c.strokeRect(40, 40, W - 80, H - 80)
     if (s.frame === 'double') { c.lineWidth = 2; c.strokeRect(62, 62, W - 124, H - 124); c.fillStyle = s.acc; [[62, 62], [W - 62, 62], [62, H - 62], [W - 62, H - 62]].forEach(([x, v]) => { c.beginPath(); c.moveTo(x, v - 14); c.lineTo(x + 14, v); c.lineTo(x, v + 14); c.lineTo(x - 14, v); c.fill() }) }
   }
+  const box = photoBox(d, s); if (box) drawPhoto(c, s, box)
 }
-export function makeBase(d) { const oc = document.createElement('canvas'); oc.width = W; oc.height = H; drawBase(oc.getContext('2d'), style(d.s)); return oc }
+export function makeBase(d) { const oc = document.createElement('canvas'); oc.width = W; oc.height = H; drawBase(oc.getContext('2d'), style(d.s), d); return oc }
 
 // the words; each block fades and slides in one after another (tx = seconds since start; 99 = fully shown)
-function drawText(c, t, s, tx) {
-  const lay = s.lay; let { ax, al, mw, ink, acc, soft, sa, y, ns, by } = LV(s), bi = 0
+function drawText(c, d, s, tx) {
+  const t = d.t, lang = d.lang || 'en', lbl = LBL[lang] || LBL.en, box = photoBox(d, s), lay = s.lay
+  let { ax, al, mw, ink, acc, soft, sa, y, ns, by } = LV(s, hasBg(d)), bi = 0
+  const pc = box ? (lay === 'arch' ? .7 : .82) : 1, S = (n) => Math.round(n * pc)
+  if (box) y = Math.max(y, box.y + box.h + (lay === 'arch' ? 40 : 54))
   const rv = () => { const p = Math.max(0, Math.min(1, (tx - bi * .3) / .8)); bi++; return ease(p) }
   c.textBaseline = 'alphabetic'
-  const put = (str, font, col, lh, w = mw, sp = '0px', up = false, a = 1) => {
+  // spec: '#w 64px @hf' -> heading weight + font; @hf / @nf / @bf pick the right font for the script of `str`
+  const fontOf = (str, spec) => spec.replace('#w', hw(SCR[scriptOf(str)]?.hf || s.hf)).replace(/@(hf|nf|bf)/g, (_, r) => fam(str, r, s))
+  const put = (str, spec, col, lh, w = mw, sp = '0px', up = false, a = 1) => {
     if (!str) return
-    const p = rv(); c.font = font; c.fillStyle = col; c.letterSpacing = sp; c.textAlign = al; c.globalAlpha = a * p
-    wrap(c, up ? str.toUpperCase() : str, w).forEach((l) => { c.fillText(l, ax, y + (1 - p) * 26); y += lh })
+    const sc = scriptOf(str), p = rv(), k = sc ? 1.16 : 1
+    c.font = fontOf(str, spec); c.fillStyle = col; c.letterSpacing = sc ? '0px' : sp; c.textAlign = al; c.globalAlpha = a * p
+    wrap(c, up && !sc ? str.toUpperCase() : str, w).forEach((l) => { c.fillText(l, ax, y + (1 - p) * 26); y += lh * k })
     c.letterSpacing = '0px'; c.globalAlpha = 1
   }
-  put(t.tag, `600 24px "${s.bf}"`, acc, 34, mw - 40, '5px', true); y += 26
-  put(t.head, `${hw(s.hf)} ${lay === 'left' ? 58 : 64}px "${s.hf}"`, ink, lay === 'left' ? 70 : 78, mw); y += 8
+  put(t.tag, `600 ${S(24)}px @bf`, acc, S(34), mw - 40, '5px', true); y += S(26)
+  put(t.head, `#w ${S(lay === 'left' ? 58 : 64)}px @hf`, ink, S(lay === 'left' ? 70 : 78), mw); y += S(8)
   const n = (t.names || '').length
-  if (s.nm === 'caps') put(t.names, `${hw(s.hf)} ${n <= 14 ? 104 : n <= 24 ? 80 : 60}px "${s.hf}"`, acc, n <= 14 ? 112 : n <= 24 ? 88 : 68, mw, '6px', true)
-  else put(t.names, `${Math.round((n <= 14 ? 130 : n <= 24 ? 100 : 74) * ns)}px "${s.nf}"`, acc, Math.round((n <= 14 ? 140 : n <= 24 ? 112 : 86) * ns), mw)
-  y += 4
+  if (s.nm === 'caps') put(t.names, `#w ${S(n <= 14 ? 104 : n <= 24 ? 80 : 60)}px @hf`, acc, S(n <= 14 ? 112 : n <= 24 ? 88 : 68), mw, '6px', true)
+  else put(t.names, `${S(Math.round((n <= 14 ? 130 : n <= 24 ? 100 : 74) * ns))}px @nf`, acc, S(Math.round((n <= 14 ? 140 : n <= 24 ? 112 : 86) * ns)), mw)
+  y += S(4)
   if (lay === 'split') { y = Math.max(y + 10, BAND + 84); ink = s.dark; acc = s.acc2; soft = s.dark; sa = .7 }
 
-  y += 6; { const p = rv(); c.globalAlpha = p; c.strokeStyle = acc; c.fillStyle = acc; c.lineWidth = 2; c.beginPath()
+  y += S(6); { const p = rv(); c.globalAlpha = p; c.strokeStyle = acc; c.fillStyle = acc; c.lineWidth = 2; c.beginPath()
     if (al === 'left') { c.moveTo(ax, y); c.lineTo(ax + 220, y); c.stroke() }
     else { c.moveTo(W / 2 - 170, y); c.lineTo(W / 2 - 18, y); c.moveTo(W / 2 + 18, y); c.lineTo(W / 2 + 170, y); c.stroke(); c.beginPath(); c.moveTo(W / 2, y - 9); c.lineTo(W / 2 + 9, y); c.lineTo(W / 2, y + 9); c.lineTo(W / 2 - 9, y); c.fill() }
     c.globalAlpha = 1 }
-  y += 44
-  put(t.msg, `400 30px "${s.bf}"`, ink, 44, mw - 40); y += 22
+  y += S(44)
+  put(t.msg, `400 ${S(30)}px @bf`, ink, S(44), mw - 40); y += S(22)
 
   if (lay === 'left' && t.date) {
-    const p = rv(), dd = new Date(t.date + 'T00:00'), day = String(dd.getDate())
-    c.globalAlpha = p; c.textAlign = 'left'; c.font = `${hw(s.hf)} 170px "${s.hf}"`; c.fillStyle = acc; c.fillText(day, ax, y + 120 + (1 - p) * 26)
+    const p = rv(), dd = new Date(t.date + 'T00:00'), day = String(dd.getDate()), mon = dd.toLocaleDateString(locale(lang), { month: 'long' }) + ' ' + dd.getFullYear(), wk = dd.toLocaleDateString(locale(lang), { weekday: 'long' }), sc = scriptOf(mon + wk)
+    c.globalAlpha = p; c.textAlign = 'left'; c.font = `${hw(s.hf)} ${S(170)}px "${s.hf}"`; c.fillStyle = acc; c.fillText(day, ax, y + S(120) + (1 - p) * 26)
     const dw = c.measureText(day).width
-    c.font = `600 34px "${s.bf}"`; c.letterSpacing = '6px'; c.fillStyle = ink
-    c.fillText(dd.toLocaleDateString('en-IN', { month: 'long' }).toUpperCase() + ' ' + dd.getFullYear(), ax + dw + 30, y + 52 + (1 - p) * 26)
-    c.fillText(dd.toLocaleDateString('en-IN', { weekday: 'long' }).toUpperCase(), ax + dw + 30, y + 100 + (1 - p) * 26); c.letterSpacing = '0px'; c.globalAlpha = 1; y += 160
-    put(fmtTime(t.time), `600 34px "${s.bf}"`, ink, 48, mw, '3px'); y += 10
+    c.font = fontOf(mon, `600 ${S(34)}px @bf`); c.letterSpacing = sc ? '0px' : '6px'; c.fillStyle = ink
+    c.fillText(sc ? mon : mon.toUpperCase(), ax + dw + 30, y + S(52) + (1 - p) * 26); c.fillText(sc ? wk : wk.toUpperCase(), ax + dw + 30, y + S(100) + (1 - p) * 26); c.letterSpacing = '0px'; c.globalAlpha = 1; y += S(160)
+    put(fmtTime(t.time, lang), `600 ${S(34)}px @bf`, ink, S(48), mw, '3px'); y += S(10)
   } else if (t.date || t.time) {
-    put(fmtDate(t.date), `${hw(s.hf)} 44px "${s.hf}"`, acc, 58, mw + 40); put(fmtTime(t.time), `600 34px "${s.bf}"`, ink, 48, mw, '3px'); y += 14
+    put(fmtDate(t.date, lang), `#w ${S(44)}px @hf`, acc, S(58), mw + 40); put(fmtTime(t.time, lang), `600 ${S(34)}px @bf`, ink, S(48), mw, '3px'); y += S(14)
   }
-  put(t.venue, `600 34px "${s.bf}"`, ink, 46, mw); put(t.addr, `400 26px "${s.bf}"`, soft, 38, mw - 40, '0px', false, sa)
+  put(t.venue, `600 ${S(34)}px @bf`, ink, S(46), mw); put(t.addr, `400 ${S(26)}px @bf`, soft, S(38), mw - 40, '0px', false, sa)
 
-  const base = (str, font, col, a = 1) => { const p = rv(); c.font = font; c.fillStyle = col; c.textAlign = al; c.globalAlpha = a * p; c.fillText(str, ax, by + (1 - p) * 20); c.globalAlpha = 1; by -= 44 }
-  if (t.rsvp) base('RSVP: ' + t.rsvp, `600 26px "${s.bf}"`, ink)
-  if (t.dress) base('Dress code: ' + t.dress, `400 26px "${s.bf}"`, soft, sa)
-  if (t.host) base('Hosted by ' + t.host, `italic 400 27px "${s.bf}"`, soft, sa)
+  const base = (str, spec, col, a = 1) => { const p = rv(); c.font = fontOf(str, spec); c.fillStyle = col; c.textAlign = al; c.globalAlpha = a * p; c.fillText(str, ax, by + (1 - p) * 20); c.globalAlpha = 1; by -= 44 }
+  if (t.rsvp) base(lbl[0] + t.rsvp, '600 26px @bf', ink)
+  if (t.dress) base(lbl[1] + t.dress, '400 26px @bf', soft, sa)
+  if (t.host) base(lbl[2] + t.host, 'italic 400 27px @bf', soft, sa)
 }
 
 // now = seconds since the animation started; null = a still picture (motion frozen at a pleasant moment)
 export function drawFrame(c, d, now = null, base = null) {
   const s = style(d.s), tx = now === null ? 99 : now, ta = now === null ? 3.4 : now
   c.globalAlpha = 1; c.clearRect(0, 0, W, H)
-  if (base) c.drawImage(base, 0, 0); else drawBase(c, s)
+  if (base) c.drawImage(base, 0, 0); else drawBase(c, s, d)
   c.globalAlpha = 1
   if (s.an) s.an.split('+').forEach((k) => { if (AN[k]) { c.save(); AN[k](c, s, ta); c.restore() } })
-  drawText(c, d.t, s, tx)
+  drawText(c, d, s, tx)
 }
 
+// loads the fonts (including Hindi / Telugu ones when the text needs them) and the photo
 export async function prepare(d) {
-  const s = style(d.s)
-  try { await Promise.all([`${hw(s.hf)} 40px "${s.hf}"`, `64px "${s.nf}"`, `400 20px "${s.bf}"`, `600 20px "${s.bf}"`].map((f) => document.fonts.load(f))) } catch { /* use fallback fonts */ }
+  const s = style(d.s), lang = d.lang || 'en', strs = Object.values(d.t || {}).filter((v) => typeof v === 'string' && v)
+  strs.push((LBL[lang] || []).join(' '), fmtDate(d.t?.date, lang), fmtTime(d.t?.time, lang))
+  const jobs = [[`${hw(s.hf)} 40px "${s.hf}"`, 'Aa'], [`64px "${s.nf}"`, 'Aa'], [`400 20px "${s.bf}"`, 'Aa'], [`600 20px "${s.bf}"`, 'Aa']]
+  ;['te', 'hi'].forEach((sc) => { const sample = strs.filter((v) => scriptOf(v) === sc).join(' '); if (sample) { const f = SCR[sc]; jobs.push([`${hw(f.hf)} 40px "${f.hf}"`, sample], [`64px "${f.nf}"`, sample], [`400 20px "${f.bf}"`, sample], [`600 20px "${f.bf}"`, sample]) } })
+  try { await Promise.all([...jobs.map(([f, tx]) => document.fonts.load(f, tx)), loadImg(d.p?.url)]) } catch { /* use fallback fonts */ }
 }
 
 // Draws a still picture of the invitation onto a 1080x1350 canvas.
